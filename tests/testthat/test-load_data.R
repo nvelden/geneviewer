@@ -465,3 +465,35 @@ test_that("mummer_alignment reads a folder whose path has a space (B78)", {
   # The output folder still may not have spaces
   expect_error(mummer_alignment(dir, output_dir = dir), "output directory path without spaces")
 })
+
+test_that("read_gbk only reads sections and features from the first record", {
+  gbk_file <- tempfile(fileext = ".gbk")
+  on.exit(unlink(gbk_file))
+  writeLines(c(
+    "LOCUS       REC1                     100 bp    DNA     linear   BCT 01-JAN-2024",
+    "DEFINITION  First record.",
+    "FEATURES             Location/Qualifiers",
+    "     CDS             1..90",
+    "                     /gene=\"gene1\"",
+    "//",
+    "LOCUS       REC2                     200 bp    DNA     linear   BCT 01-JAN-2024",
+    "DEFINITION  Second record.",
+    "COMMENT     Belongs only to record 2.",
+    "FEATURES             Location/Qualifiers",
+    "     CDS             10..150",
+    "                     /gene=\"gene2\"",
+    "ORIGIN",
+    "        1 atgcccggg",
+    "//"
+  ), gbk_file)
+
+  expect_warning(
+    gbk <- read_gbk(gbk_file)[[1]],
+    "Multiple sequence records found.*Only the first record will be processed"
+  )
+  expect_equal(gbk$DEFINITION, "First record.")
+  expect_false("COMMENT" %in% names(gbk))
+  expect_false("ORIGIN" %in% names(gbk))
+  expect_length(gbk$FEATURES$CDS, 1)
+  expect_equal(unname(gbk$FEATURES$CDS[[1]]["gene"]), "gene1")
+})

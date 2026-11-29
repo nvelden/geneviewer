@@ -330,11 +330,14 @@ process_gbk <- function(file, sections = NULL, features = NULL, origin = TRUE, b
 
   lines <- readLines(file)
 
-  num_records <- sum(grepl("^//$", lines))
+  record_ends <- which(grepl("^//\\s*$", lines))
 
   # Check for multiple sequence records
-  if (num_records > 1) {
+  if (length(record_ends) > 1) {
     warning(sprintf("Multiple sequence records found in %s. Only the first record will be processed.", basename))
+  }
+  if (length(record_ends) > 0) {
+    lines <- lines[seq_len(record_ends[1] - 1)]
   }
 
   # Get actual section keys from the file
